@@ -33,10 +33,6 @@ def _convert_when(when):
     # This will happen if one function calls another, for example ppmt
     if isinstance(when, np.ndarray):
         return when
-    try:
-        return _when_to_num[when]
-    except (KeyError, TypeError):
-        return [_when_to_num[x] for x in when]
 
 
 def fv(rate, nper, pmt, pv, when='end'):
