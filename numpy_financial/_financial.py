@@ -29,14 +29,11 @@ _when_to_num = {'end': 0, 'begin': 1,
 
 
 def _convert_when(when):
-    # Test to see if when has already been converted to ndarray
-    # This will happen if one function calls another, for example ppmt
-    if isinstance(when, np.ndarray):
-        return when
+    """Convert when to a numeric value."""
     try:
         return _when_to_num[when]
     except (KeyError, TypeError):
-        return [_when_to_num[x] for x in when]
+        return when
 
 
 def fv(rate, nper, pmt, pv, when='end'):
