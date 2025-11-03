@@ -425,7 +425,6 @@ def ipmt(rate, per, nper, pv, fv=0, when='end'):
     # If payments occur at the beginning of a period and this is the
     # first period, then no interest has accrued.
     per1_and_begin = (when == 1) & (per == 1)
-    ipmt_array[per1_and_begin] = _value_like(ipmt_array, 0)
     # If paying at the beginning we need to discount by one period.
     per_gt_1_and_begin = (when == 1) & (per > 1)
     ipmt_array[per_gt_1_and_begin] = (
