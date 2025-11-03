@@ -658,12 +658,6 @@ def rate(nper, pmt, pv, fv, when='end', guess=None, tol=None, maxiter=100):
     rn = guess
     iterator = 0
     close = False
-    while (iterator < maxiter) and not np.all(close):
-        rnp1 = rn - _g_div_gp(rn, nper, pmt, pv, fv, when)
-        diff = abs(rnp1-rn)
-        close = diff < tol
-        iterator += 1
-        rn = rnp1
 
     if not np.all(close):
         if np.isscalar(rn):
