@@ -580,16 +580,62 @@ def pv(rate, nper, pmt, fv=0, when='end'):
 
 
 def _g_div_gp(r, n, p, x, y, w):
-    # Evaluate g(r_n)/g'(r_n), where g =
-    # fv + pv*(1+rate)**nper + pmt*(1+rate*when)/rate * ((1+rate)**nper - 1)
-    t1 = (r+1)**n
-    t2 = (r+1)**(n-1)
-    g = y + t1*x + p*(t1 - 1) * (r*w + 1) / r
-    gp = (n*t2*x
-          - p*(t1 - 1) * (r*w + 1) / (r**2)
-          + n*p*t2 * (r*w + 1) / r
-          + p*(t1 - 1) * w/r)
-    return g / gp
+    """
+    Computes g(r)/g'(r) for Newton's method to find the interest rate.
+    
+    g(r) is the financial equation:
+    y + x*(1+r)^n + p*((1+r)^n - 1)*(1+r*w)/r = 0
+    
+    This function returns g(r)/g'(r) for use in Newton's iteration.
+    """
+    # Convert inputs to arrays for broadcasting
+    r, n, p, x, y, w = np.broadcast_arrays(r, n, p, x, y, w)
+    result = np.empty_like(r, dtype=float)
+    
+    # Handle the case where r == 0 separately to avoid division by zero
+    zero_mask = (r == 0)
+    nonzero_mask = ~zero_mask
+    
+    # When r = 0, the equation becomes: y + x + p*n = 0
+    # The derivative is: n*x + p*n*(1 + w)
+    # So g/g' = (y + x + p*n) / (n*x + p*n*(1 + w))
+    if np.any(zero_mask):
+        g_zero = y[zero_mask] + x[zero_mask] + p[zero_mask] * n[zero_mask]
+        gp_zero = n[zero_mask] * x[zero_mask] + p[zero_mask] * n[zero_mask] * (1 + w[zero_mask])
+        result[zero_mask] = np.where(gp_zero != 0, g_zero / gp_zero, 0)
+    
+    # When r != 0, use the full formula
+    if np.any(nonzero_mask):
+        r_nz = r[nonzero_mask]
+        n_nz = n[nonzero_mask]
+        p_nz = p[nonzero_mask]
+        x_nz = x[nonzero_mask]
+        y_nz = y[nonzero_mask]
+        w_nz = w[nonzero_mask]
+        
+        # Calculate (1+r)^n
+        temp = (1 + r_nz) ** n_nz
+        
+        # Calculate the numerator: g(r)
+        # g(r) = y + x*(1+r)^n + p*((1+r)^n - 1)*(1+r*w)/r
+        numerator = (y_nz + x_nz * temp + 
+                    p_nz * (temp - 1) * (1 + r_nz * w_nz) / r_nz)
+        
+        # Calculate the denominator: g'(r)
+        # This is the derivative of the above expression with respect to r
+        # g'(r) = n*x*(1+r)^(n-1) + p*[n*(1+r)^(n-1)*(1+r*w)/r + ((1+r)^n - 1)*w/r - ((1+r)^n - 1)*(1+r*w)/r^2]
+        temp_nm1 = (1 + r_nz) ** (n_nz - 1)
+        
+        term1 = n_nz * x_nz * temp_nm1
+        term2 = p_nz * n_nz * temp_nm1 * (1 + r_nz * w_nz) / r_nz
+        term3 = p_nz * (temp - 1) * w_nz / r_nz
+        term4 = -p_nz * (temp - 1) * (1 + r_nz * w_nz) / (r_nz * r_nz)
+        
+        denominator = term1 + term2 + term3 + term4
+        
+        result[nonzero_mask] = np.where(denominator != 0, numerator / denominator, 0)
+    
+    return result
 
 
 # Use Newton's iteration until the change is less than 1e-6
