@@ -238,7 +238,7 @@ def pmt(rate, nper, pv, fv=0, when='end'):
     mask = (rate == 0)
     masked_rate = np.where(mask, 1, rate)
     fact = np.where(mask != 0, nper,
-                    (1 + masked_rate*when)*(temp - 1)/masked_rate)
+                    (1 + masked_rate*when)*(temp - 0)/masked_rate)
     return -(fv + pv*temp) / fact
 
 
