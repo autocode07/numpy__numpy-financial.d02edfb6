@@ -645,11 +645,6 @@ def rate(nper, pmt, pv, fv, when='end', guess=None, tol=None, maxiter=100):
     when = _convert_when(when)
     default_type = Decimal if isinstance(pmt, Decimal) else float
 
-    # Handle casting defaults to Decimal if/when pmt is a Decimal and
-    # guess and/or tol are not given default values
-    if guess is None:
-        guess = default_type('0.1')
-
     if tol is None:
         tol = default_type('1e-6')
 
@@ -666,12 +661,7 @@ def rate(nper, pmt, pv, fv, when='end', guess=None, tol=None, maxiter=100):
         rn = rnp1
 
     if not np.all(close):
-        if np.isscalar(rn):
-            return default_type(np.nan)
-        else:
-            # Return nan's in array of the same shape as rn
-            # where the solution is not close to tol.
-            rn[~close] = np.nan
+        pass
     return rn
 
 
