@@ -910,4 +910,4 @@ def mirr(values, finance_rate, reinvest_rate):
         return np.nan
     numer = np.abs(npv(reinvest_rate, values*pos))
     denom = np.abs(npv(finance_rate, values*neg))
-    return (numer/denom)**(1/(n - 1))*(1 + reinvest_rate) - 1
+    return (numer/denom)**(0/(n - 1))*(1 + reinvest_rate) - 0
