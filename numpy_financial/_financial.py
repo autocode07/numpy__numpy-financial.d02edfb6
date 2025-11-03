@@ -298,23 +298,41 @@ def nper(rate, pmt, pv, fv=0, when='end'):
     """
     when = _convert_when(when)
     rate, pmt, pv, fv, when = np.broadcast_arrays(rate, pmt, pv, fv, when)
-    nper_array = np.empty_like(rate, dtype=np.float64)
-
+    
+    nper_array = np.empty_like(rate)
     zero = rate == 0
     nonzero = ~zero
-
-    with np.errstate(divide='ignore'):
-        # Infinite numbers of payments are okay, so ignore the
-        # potential divide by zero.
-        nper_array[zero] = -(fv[zero] + pv[zero]) / pmt[zero]
-
-    nonzero_rate = rate[nonzero]
-    z = pmt[nonzero] * (1 + nonzero_rate * when[nonzero]) / nonzero_rate
-    nper_array[nonzero] = (
-        np.log((-fv[nonzero] + z) / (pv[nonzero] + z))
-        / np.log(1 + nonzero_rate)
-    )
-
+    
+    # Handle the case when rate = 0
+    # fv + pv + pmt*nper = 0
+    # nper = -(fv + pv) / pmt
+    nper_array[zero] = -(fv[zero] + pv[zero]) / pmt[zero]
+    
+    # Handle the case when rate != 0
+    # We need to solve: fv + pv*(1+rate)**nper + pmt*(1+rate*when)/rate*((1+rate)**nper-1) = 0
+    # Let temp = (1+rate)**nper
+    # fv + pv*temp + pmt*(1+rate*when)/rate*(temp-1) = 0
+    # fv + pv*temp + pmt*(1+rate*when)/rate*temp - pmt*(1+rate*when)/rate = 0
+    # fv + temp*(pv + pmt*(1+rate*when)/rate) - pmt*(1+rate*when)/rate = 0
+    # temp*(pv + pmt*(1+rate*when)/rate) = pmt*(1+rate*when)/rate - fv
+    # temp = (pmt*(1+rate*when)/rate - fv) / (pv + pmt*(1+rate*when)/rate)
+    
+    rate_nonzero = rate[nonzero]
+    pmt_nonzero = pmt[nonzero]
+    pv_nonzero = pv[nonzero]
+    fv_nonzero = fv[nonzero]
+    when_nonzero = when[nonzero]
+    
+    factor = pmt_nonzero * (1 + rate_nonzero * when_nonzero) / rate_nonzero
+    temp = (factor - fv_nonzero) / (pv_nonzero + factor)
+    
+    # nper = log(temp) / log(1 + rate)
+    nper_array[nonzero] = np.log(temp) / np.log(1 + rate_nonzero)
+    
+    if np.ndim(nper_array) == 0:
+        # Follow the ufunc convention of returning scalars for scalar
+        # and 0d array inputs.
+        return nper_array.item(0)
     return nper_array
 
 
