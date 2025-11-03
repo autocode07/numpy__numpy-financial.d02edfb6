@@ -474,8 +474,17 @@ def ppmt(rate, per, nper, pv, fv=0, when='end'):
     pmt, pv, ipmt
 
     """
-    total = pmt(rate, nper, pv, fv, when)
-    return total - ipmt(rate, per, nper, pv, fv, when)
+    # Get the total payment amount
+    total_pmt = pmt(rate, nper, pv, fv, when)
+    
+    # Calculate remaining balance at beginning of period 'per'
+    remaining_balance_start = _rbl(rate, per, total_pmt, pv, when)
+    
+    # Calculate remaining balance at beginning of period 'per+1'
+    remaining_balance_end = _rbl(rate, per + 1, total_pmt, pv, when)
+    
+    # Principal payment is the reduction in remaining balance
+    return remaining_balance_start - remaining_balance_end
 
 
 def pv(rate, nper, pmt, fv=0, when='end'):
