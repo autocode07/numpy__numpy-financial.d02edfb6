@@ -568,10 +568,27 @@ def pv(rate, nper, pmt, fv=0, when='end'):
 
     """
     when = _convert_when(when)
-    (rate, nper, pmt, fv, when) = map(np.asarray, [rate, nper, pmt, fv, when])
-    temp = (1+rate)**nper
-    fact = np.where(rate == 0, nper, (1+rate*when)*(temp-1)/rate)
-    return -(fv + pmt*fact)/temp
+    rate, nper, pmt, fv, when = np.broadcast_arrays(rate, nper, pmt, fv, when)
+
+    pv_array = np.empty_like(rate)
+    zero = rate == 0
+    nonzero = ~zero
+
+    pv_array[zero] = -(fv[zero] + pmt[zero] * nper[zero])
+
+    rate_nonzero = rate[nonzero]
+    temp = (1 + rate_nonzero)**nper[nonzero]
+    pv_array[nonzero] = (
+        -(fv[nonzero] + 
+          pmt[nonzero] * (1 + rate_nonzero * when[nonzero]) / rate_nonzero 
+          * (temp - 1)) / temp
+    )
+
+    if np.ndim(pv_array) == 0:
+        # Follow the ufunc convention of returning scalars for scalar
+        # and 0d array inputs.
+        return pv_array.item(0)
+    return pv_array
 
 # Computed with Sage
 #  (y + (r + 1)^n*x + p*((r + 1)^n - 1)*(r*w + 1)/r)/(n*(r + 1)^(n - 1)*x -
