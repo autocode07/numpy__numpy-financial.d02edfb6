@@ -897,10 +897,7 @@ def mirr(values, finance_rate, reinvest_rate):
     """
     values = np.asarray(values)
     n = values.size
-
-    # Without this explicit cast the 1/(n - 1) computation below
-    # becomes a float, which causes TypeError when using Decimal
-    # values.
+    
     if isinstance(finance_rate, Decimal):
         n = Decimal(n)
 
@@ -908,6 +905,7 @@ def mirr(values, finance_rate, reinvest_rate):
     neg = values < 0
     if not (pos.any() and neg.any()):
         return np.nan
+    
     numer = np.abs(npv(reinvest_rate, values*pos))
     denom = np.abs(npv(finance_rate, values*neg))
     return (numer/denom)**(1/(n - 1))*(1 + reinvest_rate) - 1
