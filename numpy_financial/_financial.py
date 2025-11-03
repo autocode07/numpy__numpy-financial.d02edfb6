@@ -413,25 +413,26 @@ def ipmt(rate, per, nper, pv, fv=0, when='end'):
 
     """
     when = _convert_when(when)
-    rate, per, nper, pv, fv, when = np.broadcast_arrays(rate, per, nper,
-                                                        pv, fv, when)
-
+    rate, per, nper, pv, fv, when = np.broadcast_arrays(rate, per, nper, pv, fv, when)
+    
+    # Calculate the payment amount
     total_pmt = pmt(rate, nper, pv, fv, when)
-    ipmt_array = np.array(_rbl(rate, per, total_pmt, pv, when) * rate)
-
-    # Payments start at the first period, so payments before that
-    # don't make any sense.
-    ipmt_array[per < 1] = _value_like(ipmt_array, np.nan)
-    # If payments occur at the beginning of a period and this is the
-    # first period, then no interest has accrued.
-    per1_and_begin = (when == 1) & (per == 1)
-    ipmt_array[per1_and_begin] = _value_like(ipmt_array, 0)
-    # If paying at the beginning we need to discount by one period.
-    per_gt_1_and_begin = (when == 1) & (per > 1)
-    ipmt_array[per_gt_1_and_begin] = (
-        ipmt_array[per_gt_1_and_begin] / (1 + rate[per_gt_1_and_begin])
-    )
-
+    
+    # Calculate remaining balance at the beginning of period 'per'
+    rbl = _rbl(rate, per, total_pmt, pv, when)
+    
+    # Interest payment is the remaining balance times the interest rate
+    ipmt_array = rate * rbl
+    
+    # Special case: when payments are made at the beginning and per=1
+    # In this case, no interest has accrued yet for the first payment
+    first_period_begin = (per == 1) & (when == 1)
+    ipmt_array = np.where(first_period_begin, _value_like(rate, 0), ipmt_array)
+    
+    # Handle zero interest rate case
+    zero_rate = (rate == 0)
+    ipmt_array = np.where(zero_rate, _value_like(rate, 0), ipmt_array)
+    
     if np.ndim(ipmt_array) == 0:
         # Follow the ufunc convention of returning scalars for scalar
         # and 0d array inputs.
